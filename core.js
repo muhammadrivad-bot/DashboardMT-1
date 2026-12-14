@@ -413,10 +413,17 @@
     if (window.__LEZZA_SNAPSHOT__ && window.__LEZZA_SNAPSHOT__.tables) {
       return Promise.resolve(window.__LEZZA_SNAPSHOT__);
     }
-    return fetch("data/snapshot.json", { cache: "no-store" }).then(function (r) {
-      if (!r.ok) throw new Error("Snapshot HTTP " + r.status);
-      return r.json();
-    });
+    var candidates = ["data/snapshot.json", "snapshot.json"];
+    function attempt(i) {
+      return fetch(candidates[i], { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("Snapshot HTTP " + r.status);
+        return r.json();
+      }).catch(function (err) {
+        if (i + 1 < candidates.length) return attempt(i + 1);
+        throw err;
+      });
+    }
+    return attempt(0);
   };
 
   CORE.loadLive = function () {
